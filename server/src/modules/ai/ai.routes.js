@@ -224,7 +224,8 @@ router.post('/practice', auth.student, limits.ai, validate(Joi.object({ courseId
   const filter = { student: req.user._id, status: { $ne: 'blocked' }, ...(req.body.courseId ? { course: req.body.courseId } : {}) };
   const enr = await Enrollment.findOne(filter).sort('-lastActivityAt');
   if (!enr) throw ApiError.badRequest('Enrol in a course first to get practice questions.');
-  const course = await Course.findById(enr.course).select('+sessions.transcript name sessions');
+  const course = await Course.findById(enr.course).select('name sessions._id sessions.name +sessions.transcript');
+  if (!course) throw ApiError.notFound('Course not found');
   const done = enr.completedSessions.map(String).reverse();
   let picked = done.map((sid) => course.sessions.id(sid)).filter(Boolean).slice(0, 3);
   if (!picked.length) picked = course.sessions.slice(0, 2);
