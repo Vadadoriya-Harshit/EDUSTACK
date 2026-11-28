@@ -22,8 +22,13 @@ export default function AdminSystem() {
             <Stat icon={LuCpu} value={d.cpuLoad.toFixed(2)} label="CPU load (1 min)" />
           </div>
           <Card className="mt"><div className="card-title"><h3>Integrations</h3><span className="muted small">Environment: {d.env}</span></div>
-            <div className="grid g4">{[['EduStack AI', d.integrations.gemini, AiMark], ['Email', d.integrations.email, LuMail], ['Stripe payments', d.integrations.stripe, LuCreditCard], ['ImageKit storage', d.integrations.imagekit, LuImage]].map(([n, on, Icon]) => (
-              <div key={n} className="row gap card" style={{ padding: 14 }}><Icon style={{ color: 'var(--brand)', fontSize: 22 }} /><div className="grow"><b>{n}</b><div className="muted tiny">{on ? 'Configured' : 'Not configured'}</div></div>{on ? <LuCircleCheck style={{ color: 'var(--ok)' }} /> : <LuCircleX style={{ color: 'var(--ink-3)' }} />}</div>))}</div></Card>
+            <div className="grid g4">{[
+              ['EduStack AI', d.integrations.gemini, AiMark, null],
+              ['Email', d.integrations.email, LuMail, null],
+              ['Razorpay payments', d.integrations.razorpay, LuCreditCard, d.integrations.razorpay ? 'Configured' : 'Demo fallback active'],
+              ['ImageKit storage', d.integrations.imagekit, LuImage, null],
+            ].map(([n, on, Icon, label]) => (
+              <div key={n} className="row gap card" style={{ padding: 14 }}><Icon style={{ color: 'var(--brand)', fontSize: 22 }} /><div className="grow"><b>{n}</b><div className="muted tiny">{label || (on ? 'Configured' : 'Not configured')}</div></div>{on ? <LuCircleCheck style={{ color: 'var(--ok)' }} /> : <LuCircleX style={{ color: 'var(--ink-3)' }} />}</div>))}</div></Card>
         </>)}
     </>
   );

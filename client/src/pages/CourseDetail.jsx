@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { LuCheck, LuListVideo, LuUsers, LuClock, LuTarget, LuFileText, LuLock, LuPlay, LuSettings2, LuAward } from 'react-icons/lu';
-import { Link, useNavigate, useSearchParams } from '../lib/router';
+import { Link, useNavigate } from '../lib/router';
 import { api } from '../lib/api';
+import { openRazorpayCheckout } from '../lib/razorpay';
+import { sound } from '../lib/sound';
 import { useAuth, useToast } from '../lib/contexts';
 import { useAsync, fmtMoney } from '../lib/hooks';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Pagination, Skeleton, Stars, Textarea } from '../components/ui';
+import RazorpayDemoModal from '../components/RazorpayDemoModal';
 import { timeAgo } from '../lib/hooks';
 
 function Reviews({ courseId, canReview, isManager, onChange }) {
@@ -54,29 +57,49 @@ export default function CourseDetail({ id }) {
   const { user } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
-  const sp = useSearchParams();
   const { data, error, loading, reload } = useAsync(() => api.get(`/courses/${id}`), [id, user?._id]);
   const [busy, setBusy] = useState(false);
-
-  // Returning from Stripe Checkout: confirm the payment server-side, then open the course.
-  useEffect(() => {
-    const sid = sp.get('session_id');
-    if (!sid || !user) return;
-    api.post('/payments/confirm', { sessionId: sid }).then(() => { toast.success('Payment confirmed. You are enrolled!'); nav(`/learn/${id}`, { replace: true }); }).catch(toast.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?._id]);
+  const [demoOrder, setDemoOrder] = useState(null);
 
   if (loading && !data) return <div className="container" style={{ padding: '40px 20px' }}><Skeleton h={220} r={24} /><div className="mt"><Skeleton h={20} w="60%" /></div></div>;
   if (error) return <div className="container"><ErrorState error={error} onRetry={reload} /></div>;
   const { course: c, access, enrollment } = data;
 
+  const confirmPayment = async (payload) => {
+    await api.post('/payments/confirm', payload);
+    setDemoOrder(null);
+    sound.reward();
+    toast.success('Payment confirmed. You are enrolled!');
+    nav(`/learn/${id}`, { replace: true });
+  };
+
   const enroll = async () => {
     if (!user) return nav(`/login?next=/courses/${id}`);
     setBusy(true);
     try {
-      if (c.isFree) { await api.post(`/courses/${id}/enroll`); toast.success('Enrolled! Happy learning.'); nav(`/learn/${id}`); }
-      else { const r = await api.post(`/payments/checkout/${id}`); window.location.href = r.url; }
-    } catch (e) { toast.error(e); setBusy(false); }
+      if (c.isFree) {
+        await api.post(`/courses/${id}/enroll`);
+        sound.reward();
+        toast.success('Enrolled! Happy learning.');
+        nav(`/learn/${id}`);
+        return;
+      }
+      const order = await api.post(`/payments/checkout/${id}`);
+      if (order.provider === 'demo') {
+        setBusy(false);
+        setDemoOrder(order);
+        return;
+      }
+      const payment = await openRazorpayCheckout(order);
+      if (!payment) {
+        setBusy(false);
+        return;
+      }
+      await confirmPayment(payment);
+    } catch (e) {
+      toast.error(e);
+      setBusy(false);
+    }
   };
 
   return (
@@ -134,6 +157,13 @@ export default function CourseDetail({ id }) {
           </Card>
         </div>
       </div>
+      {demoOrder && (
+        <RazorpayDemoModal
+          order={demoOrder}
+          onCancel={() => setDemoOrder(null)}
+          onConfirm={(payload) => confirmPayment(payload).catch((e) => { toast.error(e); throw e; })}
+        />
+      )}
     </>
   );
 }
