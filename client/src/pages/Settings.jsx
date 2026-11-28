@@ -139,8 +139,8 @@ export default function Settings() {
           </Card>
 
           <Card>
-            <label className="row between"><span><b>Email notifications</b><div className="muted small">Receive important updates by email.</div></span>
-              <input type="checkbox" checked={user.preferences?.emailNotifications ?? true} onChange={(e) => save({ preferences: { emailNotifications: e.target.checked } }, 'Preference saved')} style={{ width: 20, height: 20 }} /></label>
+            <label className="row between" style={{ cursor: 'pointer' }}><span><b>Email notifications</b><div className="muted small">Receive important updates by email.</div></span>
+              <input type="checkbox" className="ios-switch" checked={user.preferences?.emailNotifications ?? true} onChange={(e) => save({ preferences: { emailNotifications: e.target.checked } }, 'Preference saved')} /></label>
           </Card>
         </div>
       )}
