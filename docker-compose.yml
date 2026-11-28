@@ -1,0 +1,29 @@
+# One command: docker compose up --build   → app on http://localhost:8080
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+  api:
+    build: ./server
+    restart: unless-stopped
+    env_file: ./server/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/edustack
+      NODE_ENV: production
+      CLIENT_ORIGINS: http://localhost:8080
+    volumes: [uploads_data:/app/uploads]
+    depends_on:
+      mongo: { condition: service_healthy }
+  web:
+    build: ./client
+    restart: unless-stopped
+    ports: ["8080:80"]
+    depends_on: [api]
+volumes:
+  mongo_data:
+  uploads_data:

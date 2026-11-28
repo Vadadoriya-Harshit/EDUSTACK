@@ -1,0 +1,17 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+	}
+	request_body {
+		max_size 600MB
+	}
+	reverse_proxy web:80 {
+		transport http {
+			response_header_timeout 10m
+		}
+	}
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#6366f1" />
+    <meta name="description" content="EduStack — AI-powered learning platform with live classes, smart quizzes and verified certificates." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+    <title>EduStack — Learn smarter with AI</title>
+    <script>
+      // Apply the saved theme and color palette before first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('edustack-theme') || 'system';
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var presets = {
+          aurora: ['#6366f1', '#8b5cf6', '#06b6d4'],
+          ocean: ['#0ea5e9', '#06b6d4', '#10b981'],
+          sunset: ['#f97316', '#ec4899', '#8b5cf6'],
+          emerald: ['#10b981', '#14b8a6', '#0ea5e9'],
+          royal: ['#e11d48', '#db2777', '#9333ea'],
+          cyber: ['#3b82f6', '#6366f1', '#ec4899'],
+          amber: ['#d97706', '#f59e0b', '#ef4444'],
+          midnight: ['#475569', '#64748b', '#0ea5e9']
+        };
+        var p = localStorage.getItem('edustack-palette') || 'aurora';
+        var c = presets[p];
+        if (p === 'custom') {
+          var raw = JSON.parse(localStorage.getItem('edustack-custom-colors') || '{}');
+          if (raw.brand && raw.brand2 && raw.brand3) c = [raw.brand, raw.brand2, raw.brand3];
+        }
+        if (c) {
+          var rgb = function (h) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); return m ? parseInt(m[1], 16) + ', ' + parseInt(m[2], 16) + ', ' + parseInt(m[3], 16) : '99, 102, 241'; };
+          var r = document.documentElement.style;
+          r.setProperty('--brand', c[0]); r.setProperty('--brand-2', c[1]); r.setProperty('--brand-3', c[2]); r.setProperty('--brand-rgb', rgb(c[0]));
+          r.setProperty('--grad', 'linear-gradient(135deg, ' + c[0] + ' 0%, ' + c[1] + ' 55%, ' + c[2] + ' 120%)');
+          r.setProperty('--grad-soft', 'linear-gradient(135deg, rgba(' + rgb(c[0]) + ',' + (dark ? '.22' : '.14') + '), rgba(' + rgb(c[1]) + ',' + (dark ? '.14' : '.10') + ') 55%, rgba(' + rgb(c[2]) + ',' + (dark ? '.16' : '.12') + '))');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
