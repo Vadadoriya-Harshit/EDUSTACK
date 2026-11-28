@@ -5,6 +5,7 @@ import {
 } from 'react-icons/lu';
 import { api } from '../lib/api';
 import { ClassRecorder } from '../lib/recorder';
+import { connectSocket } from '../lib/socket';
 import { useAuth, useConfirm, useToast } from '../lib/contexts';
 import { useAsync } from '../lib/hooks';
 import { Link, useNavigate } from '../lib/router';
@@ -15,7 +16,6 @@ import { ChatPanel, ControlsPanel, PeoplePanel, REACTIONS, ReactionLayer, Tile, 
 // VITE_ICE_SERVERS='[{"urls":"turn:turn.example.com:3478","username":"u","credential":"p"}]'
 let extraIce = []; try { extraIce = JSON.parse(import.meta.env.VITE_ICE_SERVERS || '[]'); } catch { /* invalid JSON: ignore */ }
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, ...extraIce] };
-const BASE = import.meta.env.VITE_API_URL || undefined;
 const REASONS = { 'share-not-allowed': 'The host has not allowed screen sharing.', 'someone-sharing': 'Someone else is presenting right now.', 'mic-locked': 'The host has locked microphones. Raise your hand to ask.', 'chat-disabled': 'Chat is turned off.', 'slow-down': 'Slow down a little.', full: 'This class is full.', ended: 'This class has ended.', 'not-started': 'The class has not started yet.' };
 
 // A black canvas track stands in when the person has no camera, so the video sender always exists
@@ -173,9 +173,9 @@ function Room({ courseId, liveId, user, isManager, title, localStream, initial, 
         acRef.current = new (window.AudioContext || window.webkitAudioContext)(); acRef.current.resume?.();
         watchAudio('me', s);
 
-        const { io } = await import('socket.io-client');
-        if (dead) return;
-        const io1 = io(BASE, { withCredentials: true }); sock.current = io1;
+        const io1 = await connectSocket();
+        if (dead) { io1.disconnect(); return; }
+        sock.current = io1;
 
         const join = () => io1.emit('live:join', { roomId: joined.roomId, courseId }, async (r) => {
           if (!r?.ok) { toast.error(REASONS[r?.reason] || 'Could not join the class'); return onClosed({ reason: r?.reason || 'error' }); }

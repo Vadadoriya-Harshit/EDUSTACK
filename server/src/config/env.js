@@ -1,3 +1,4 @@
+const os = require('os');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 const Joi = require('joi');
@@ -38,14 +39,18 @@ if (error) {
   throw new Error(`Invalid environment configuration:\n${lines}\nSee server/.env.example`);
 }
 
+const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+  .filter(Boolean)
+  .map((host) => `https://${host}`);
+
 module.exports = Object.freeze({
   env: value.NODE_ENV,
-  isProd: value.NODE_ENV === 'production',
+  isProd: value.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
   isTest: value.NODE_ENV === 'test',
   port: value.PORT,
   mongoUri: value.MONGO_URI,
   jwt: { secret: value.JWT_SECRET, expiresIn: value.JWT_EXPIRES_IN },
-  clientOrigins: value.CLIENT_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  clientOrigins: [...new Set([...value.CLIENT_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), ...vercelOrigins])],
   admin: { email: value.ADMIN_EMAIL || '', password: value.ADMIN_PASSWORD || '' },
   gemini: { apiKey: value.GEMINI_API_KEY || '', model: value.GEMINI_MODEL, embedModel: value.GEMINI_EMBED_MODEL },
   mail: {
@@ -55,7 +60,7 @@ module.exports = Object.freeze({
   },
   stripeKey: value.STRIPE_SECRET_KEY || '',
   uploads: {
-    dir: path.resolve(value.UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads')),
+    dir: path.resolve(value.UPLOAD_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), 'edustack-uploads') : path.join(__dirname, '..', '..', 'uploads'))),
     maxMb: value.MAX_UPLOAD_MB, maxRecordingMb: value.MAX_RECORDING_MB,
   },
   live: { maxParticipants: value.LIVE_MAX_PARTICIPANTS },

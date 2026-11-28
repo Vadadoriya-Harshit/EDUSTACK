@@ -4,6 +4,7 @@ import {
   LuStickyNote, LuMegaphone, LuLayers, LuLightbulb, LuPlus, LuTrash2,
 } from 'react-icons/lu';
 import { api } from '../../lib/api';
+import { connectSocket } from '../../lib/socket';
 import { useAuth, useConfirm, useToast } from '../../lib/contexts';
 import { useAsync, fmtDateTime, timeAgo } from '../../lib/hooks';
 import { Link, Redirect, useNavigate } from '../../lib/router';
@@ -127,9 +128,8 @@ function Community({ courseId, user }) {
   useEffect(() => {
     let off = false;
     api.get(`/chat/${courseId}`, { channel: 'community' }).then((d) => !off && setMsgs(d.messages)).catch(() => {});
-    import('socket.io-client').then(({ io }) => {
-      if (off) return;
-      const s = io(import.meta.env.VITE_API_URL || undefined, { withCredentials: true });
+    connectSocket().then((s) => {
+      if (off) { s.disconnect(); return; }
       sock.current = s;
       s.on('connect', () => s.emit('course:join', courseId, (r) => setLive(!!r?.ok)));
       s.on('chat:message', (m) => m.channel === 'community' && setMsgs((x) => [...x, m]));

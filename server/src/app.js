@@ -11,7 +11,7 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const storage = require('./services/storage.service');
 const path = require('path');
 
-function createApp() {
+function createApp(options = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -41,6 +41,7 @@ function createApp() {
 
   // Liveness / readiness for load balancers and Docker health checks
   app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+  if (typeof options.beforeRoutes === 'function') app.use(options.beforeRoutes);
   app.get('/ready', (_req, res) => {
     const ready = mongoose.connection.readyState === 1;
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready' });

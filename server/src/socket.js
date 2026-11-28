@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
 const config = require('./config/env');
+const { connectDB } = require('./config/db');
 const Message = require('./models/Message');
 const Course = require('./models/Course');
 const Enrollment = require('./models/Enrollment');
@@ -15,6 +16,7 @@ function attachSocket(httpServer) {
   // Same httpOnly cookie as REST. Membership is re-checked on every join.
   io.use(async (socket, next) => {
     try {
+      await connectDB();
       const req = { headers: socket.handshake.headers, cookies: parseCookies(socket.handshake.headers.cookie), method: 'GET', get: () => undefined };
       const user = await resolveUser(req);
       if (!user) return next(new Error('unauthorized'));

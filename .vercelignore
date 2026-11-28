@@ -1,0 +1,12 @@
+node_modules
+.git
+.vercel
+.env
+.env.*
+server/.env
+client/.env
+client/dist
+server/uploads
+server/tests
+docs
+legacy
