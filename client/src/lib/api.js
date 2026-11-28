@@ -64,10 +64,11 @@ export const api = {
     return json.data ?? json;
   },
 
-  // Uploads directly to Vercel Blob when enabled (supports >4.5 MB videos), or falls back to multipart XHR.
+  // Uploads <=3.5 MB files through magic-byte server validation (stored in Vercel Blob when enabled),
+  // and routes larger files directly to Vercel Blob to bypass the 4.5 MB serverless body limit.
   async upload(file, purpose, { onProgress, signal } = {}) {
     const mode = await getUploadMode();
-    if (mode?.blobClient) {
+    if (mode?.blobClient && file.size > 3.5 * 1024 * 1024) {
       const { upload } = await import('@vercel/blob/client');
       const clean = (file.name || 'file').replace(/[^\w.\-()]+/g, '_').slice(-60) || 'file';
       const contentType = inferMime(file);

@@ -51,7 +51,8 @@ async function moveInto(tmpFile, folder, name) {
 async function saveFile(tmpFile, folder, name, contentType = 'application/octet-stream') {
   if (!hasBlob()) return moveInto(tmpFile, folder, name);
   const st = await fsp.stat(tmpFile);
-  const res = await blob().put(`${folder}/${name}`, fs.createReadStream(tmpFile), {
+  const body = st.size <= 10 * 1024 * 1024 ? await fsp.readFile(tmpFile) : fs.createReadStream(tmpFile);
+  const res = await blob().put(`${folder}/${name}`, body, {
     access: 'public',
     contentType,
     token: getBlobToken(),

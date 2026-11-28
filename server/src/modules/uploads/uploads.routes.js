@@ -17,11 +17,8 @@ router.get('/mode', auth.anyUser, (_req, res) => {
   res.json({ status: true, data: { blobClient: storage.hasBlob() } });
 });
 
-// Client-upload token issuer & completion callback for @vercel/blob/client.
-router.post('/blob-token', limits.upload, (req, res, next) => {
-  if (req.body?.type === 'blob.upload-completed') return next();
-  return auth.anyUser(req, res, next);
-}, asyncHandler(async (req, res) => {
+// Client-upload token issuer for @vercel/blob/client (direct browser-to-Blob for >4.5 MB files).
+router.post('/blob-token', limits.upload, auth.authenticate, asyncHandler(async (req, res) => {
   if (!storage.hasBlob()) throw ApiError.badRequest('Cloud blob upload is not enabled on this server.');
   const { handleUpload } = require('@vercel/blob/client');
   const json = await handleUpload({
@@ -38,7 +35,6 @@ router.post('/blob-token', limits.upload, (req, res, next) => {
       const allowedContentTypes = [...new Set(policy.kinds.flatMap((k) => KIND_MIMES[k] || []))];
       return { allowedContentTypes, maximumSizeInBytes: maxMb * 1024 * 1024, addRandomSuffix: true };
     },
-    onUploadCompleted: async () => {},
   });
   res.json(json);
 }));

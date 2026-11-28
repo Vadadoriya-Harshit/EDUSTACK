@@ -81,4 +81,30 @@ describe('upload API', () => {
     const status = await i.get(`/api/courses/${cid}/live/${lid}/recording`).set(H);
     expect(status.body.data.recording.bytes).toBe(WEBM.length * 2);
   });
+
+  test('issues Vercel Blob client upload tokens via auth.authenticate and enforces purpose policies', async () => {
+    const body = (purpose) => ({
+      type: 'blob.generate-client-token',
+      payload: { pathname: `${purpose}/1234-avatar.png`, clientPayload: JSON.stringify({ purpose }), multipart: false },
+    });
+
+    expect((await request(app).post('/api/uploads/blob-token').set(H).send(body('avatar'))).status).toBe(401);
+
+    const s = await login('stu@t.dev');
+    expect((await s.post('/api/uploads/blob-token').set(H).send(body('avatar'))).status).toBe(400);
+
+    const prev = process.env.BLOB_READ_WRITE_TOKEN;
+    process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_TestStore01_0123456789abcdef';
+    try {
+      const okRes = await s.post('/api/uploads/blob-token').set(H).send(body('avatar'));
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.clientToken).toMatch(/^vercel_blob_client_TestStore01_/);
+
+      const forbidden = await s.post('/api/uploads/blob-token').set(H).send(body('lesson'));
+      expect(forbidden.status).toBe(403);
+    } finally {
+      if (prev === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+      else process.env.BLOB_READ_WRITE_TOKEN = prev;
+    }
+  });
 });
