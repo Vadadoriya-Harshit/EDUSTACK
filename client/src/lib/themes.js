@@ -43,6 +43,8 @@ export function applyPaletteVars(paletteId, customColors, isDark) {
   root.style.setProperty('--brand-2', brand2);
   root.style.setProperty('--brand-3', brand3);
   root.style.setProperty('--brand-rgb', rgb1);
+  root.style.setProperty('--brand2-rgb', rgb2);
+  root.style.setProperty('--brand3-rgb', rgb3);
   root.style.setProperty('--grad', `linear-gradient(135deg, ${brand} 0%, ${brand2} 55%, ${brand3} 120%)`);
   root.style.setProperty('--grad-soft', `linear-gradient(135deg, rgba(${rgb1},${a1}), rgba(${rgb2},${a2}) 55%, rgba(${rgb3},${a3}))`);
   const meta = document.querySelector('meta[name="theme-color"]');

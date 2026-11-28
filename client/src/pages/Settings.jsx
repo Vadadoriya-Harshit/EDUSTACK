@@ -127,12 +127,14 @@ export default function Settings() {
               ))}
             </div>
 
-            <div className="card mt" style={{ background: 'var(--grad-soft)' }}>
-              <div className="row between wrap gap mb">
-                <div className="row gap-sm"><AiMark style={{ color: 'var(--brand)' }} /><b>Live preview</b><Badge tone="brand">Active theme</Badge></div>
-                <Button size="sm" type="button">Primary action</Button>
+            <div className="theme-preview-stage mt">
+              <div className="card glass theme-preview-card">
+                <div className="row between wrap gap mb">
+                  <div className="row gap-sm"><AiMark style={{ color: 'var(--brand)' }} /><b>Live Glass Preview</b><Badge tone="brand">Active theme</Badge></div>
+                  <div className="row gap-sm"><Button size="sm" variant="ghost" type="button">Secondary</Button><Button size="sm" type="button">Primary action</Button></div>
+                </div>
+                <Progress value={72} />
               </div>
-              <Progress value={72} />
             </div>
           </Card>
 

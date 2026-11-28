@@ -38,7 +38,8 @@
         if (c) {
           var rgb = function (h) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); return m ? parseInt(m[1], 16) + ', ' + parseInt(m[2], 16) + ', ' + parseInt(m[3], 16) : '99, 102, 241'; };
           var r = document.documentElement.style;
-          r.setProperty('--brand', c[0]); r.setProperty('--brand-2', c[1]); r.setProperty('--brand-3', c[2]); r.setProperty('--brand-rgb', rgb(c[0]));
+          r.setProperty('--brand', c[0]); r.setProperty('--brand-2', c[1]); r.setProperty('--brand-3', c[2]);
+          r.setProperty('--brand-rgb', rgb(c[0])); r.setProperty('--brand2-rgb', rgb(c[1])); r.setProperty('--brand3-rgb', rgb(c[2]));
           r.setProperty('--grad', 'linear-gradient(135deg, ' + c[0] + ' 0%, ' + c[1] + ' 55%, ' + c[2] + ' 120%)');
           r.setProperty('--grad-soft', 'linear-gradient(135deg, rgba(' + rgb(c[0]) + ',' + (dark ? '.22' : '.14') + '), rgba(' + rgb(c[1]) + ',' + (dark ? '.14' : '.10') + ') 55%, rgba(' + rgb(c[2]) + ',' + (dark ? '.16' : '.12') + '))');
         }
