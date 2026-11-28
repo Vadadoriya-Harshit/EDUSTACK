@@ -1,27 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   LuLayoutDashboard, LuBookOpen, LuCompass, LuSettings, LuBell, LuSun, LuMoon, LuMonitor, LuPalette, LuMenu, LuLogOut, LuUsers, LuActivity,
-  LuServer, LuSearch, LuLibrary, LuChartColumn, LuCheck, LuTrophy, LuCalendarDays, LuCommand, LuBot,
+  LuServer, LuSearch, LuLibrary, LuChartColumn, LuCheck, LuTrophy, LuCalendarDays, LuCommand, LuBot, LuVolume2, LuVolumeX,
 } from 'react-icons/lu';
 import { Link, useNavigate, useRouter } from '../lib/router';
 import { useAuth, useTheme } from '../lib/contexts';
 import { api } from '../lib/api';
 import { timeAgo } from '../lib/hooks';
+import { isSoundEnabled, setSoundEnabled, sound, subscribeSound } from '../lib/sound';
 import { THEME_PRESETS } from '../lib/themes';
-import { AiMark, Avatar, Badge, Button, cx } from './ui';
+import { AiMark, Avatar, Badge, BrandMark, Button, cx } from './ui';
 import CommandPalette from './palette';
 import AssistantWidget from './widget';
 
-export function BrandMark({ size = 21 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M14 19.5 5 15.2l2.6-1.2L14 17.1l6.4-3.1 2.6 1.2L14 19.5Z" fill="currentColor" fillOpacity=".45" />
-      <path d="M14 15.6 5 11.3l2.6-1.2L14 13.2l6.4-3.1 2.6 1.2-9 4.3Z" fill="currentColor" fillOpacity=".76" />
-      <path d="M14 4.5 23 8.8 14 13.1 5 8.8 14 4.5Z" fill="currentColor" />
-      <path d="M9.5 21.4 14 23.5l4.5-2.1v2.1L14 25.6l-4.5-2.1v-2.1Z" fill="currentColor" fillOpacity=".9" />
-    </svg>
-  );
-}
+export { BrandMark };
 
 export const Logo = ({ to = '/' }) => (
   <Link to={to} className="brand">
@@ -57,12 +49,12 @@ function Notifications() {
     return () => document.removeEventListener('mousedown', off);
   }, []);
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="nav-pop-wrap">
       <button className="icon-btn" aria-label={`Notifications (${data.unread} unread)`} onClick={() => setOpen((o) => !o)}>
         <LuBell />{data.unread > 0 && <span className="dot">{data.unread > 9 ? '9+' : data.unread}</span>}
       </button>
       {open && (
-        <div className="dropdown" style={{ width: 340 }}>
+        <div className="dropdown notif-drop">
           <div className="row between" style={{ padding: '6px 10px 10px' }}>
             <b>Notifications</b>
             <button className="btn btn-sm btn-ghost" onClick={() => api.patch('/users/me/notifications/read-all').then(load)}><LuCheck /> Mark all read</button>
@@ -90,7 +82,7 @@ function UserMenu() {
     return () => document.removeEventListener('mousedown', off);
   }, []);
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="nav-pop-wrap">
       <button className="icon-btn" style={{ width: 'auto', padding: '0 4px', gap: 8, display: 'flex' }} aria-label="Account menu" onClick={() => setOpen((o) => !o)}><Avatar name={user.fullName} src={user.avatarUrl} /></button>
       {open && (
         <div className="dropdown">
@@ -105,9 +97,29 @@ function UserMenu() {
   );
 }
 
+export function SoundToggle() {
+  const [on, setOn] = useState(isSoundEnabled);
+  useEffect(() => subscribeSound(setOn), []);
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label={on ? 'Mute UI sounds' : 'Enable UI sounds'}
+      title={on ? 'UI sounds on' : 'UI sounds muted'}
+      onClick={() => {
+        const next = !on;
+        setSoundEnabled(next);
+        if (next) sound.toggle(true);
+      }}
+    >
+      {on ? <LuVolume2 /> : <LuVolumeX />}
+    </button>
+  );
+}
+
 export function ThemeToggle() {
   const { toggle } = useTheme();
-  return <button className="icon-btn" aria-label="Toggle light/dark theme" onClick={toggle}><LuSun className="theme-sun" /><LuMoon className="theme-moon" style={{ display: 'none' }} /></button>;
+  return <button className="icon-btn" aria-label="Toggle light/dark theme" onClick={() => { toggle(); sound.toggle(document.documentElement.dataset.theme === 'dark'); }}><LuSun className="theme-sun" /><LuMoon className="theme-moon" style={{ display: 'none' }} /></button>;
 }
 
 export function ThemeMenu() {
@@ -128,7 +140,7 @@ export function ThemeMenu() {
   };
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="nav-pop-wrap">
       <button className="icon-btn" aria-label="Customize theme colors" title="Theme & colors" onClick={() => setOpen((o) => !o)}><LuPalette /></button>
       {open && (
         <div className="dropdown theme-pop">
@@ -136,7 +148,7 @@ export function ThemeMenu() {
             <b className="small">Theme & Colors</b>
             <div className="row gap-sm">
               {[['light', LuSun, 'Light'], ['dark', LuMoon, 'Dark'], ['system', LuMonitor, 'System']].map(([m, Icon, lbl]) => (
-                <button key={m} type="button" className="icon-btn" aria-label={lbl} title={lbl} style={{ width: 28, height: 28, fontSize: 14, background: theme === m ? 'var(--grad-soft)' : undefined, color: theme === m ? 'var(--brand)' : undefined }} onClick={() => { setTheme(m); syncPref({ theme: m }); }}>
+                <button key={m} type="button" className="icon-btn" aria-label={lbl} title={lbl} style={{ width: 28, height: 28, fontSize: 14, background: theme === m ? 'var(--grad-soft)' : undefined, color: theme === m ? 'var(--brand)' : undefined }} onClick={() => { sound.tap(); setTheme(m); syncPref({ theme: m }); }}>
                   <Icon />
                 </button>
               ))}
@@ -144,7 +156,7 @@ export function ThemeMenu() {
           </div>
           <div className="swatch-grid">
             {THEME_PRESETS.map((p) => (
-              <button key={p.id} type="button" className={cx('swatch-btn', palette === p.id && 'sel')} onClick={() => { setPalette(p.id); syncPref({ palette: p.id }); }}>
+              <button key={p.id} type="button" className={cx('swatch-btn', palette === p.id && 'sel')} onClick={() => { sound.tap(); setPalette(p.id); syncPref({ palette: p.id }); }}>
                 <span className="swatch-circle" style={{ background: `linear-gradient(135deg, ${p.brand}, ${p.brand2}, ${p.brand3})` }}>
                   {palette === p.id && <LuCheck />}
                 </span>
@@ -205,8 +217,8 @@ export function AppShell({ children }) {
             <LuSearch /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search courses…" aria-label="Search courses" />
           </form>
           <div className="grow" />
-          <button className="btn btn-ghost btn-sm" onClick={() => setPal(true)} aria-label="Open command palette" style={{ gap: 6 }}><LuCommand /> <span className="small">Quick actions</span> <kbd>Ctrl K</kbd></button>
-          <ThemeMenu /><ThemeToggle /><Notifications /><UserMenu />
+          <button className="btn btn-ghost btn-sm cmd-btn" onClick={() => setPal(true)} aria-label="Open command palette"><LuCommand /> <span className="small cmd-label">Quick actions</span> <kbd>Ctrl K</kbd></button>
+          <SoundToggle /><ThemeMenu /><ThemeToggle /><Notifications /><UserMenu />
         </header>
         <main className="content" id="main">{children}</main>
         <CommandPalette open={pal} onClose={() => setPal(false)} />
@@ -225,8 +237,12 @@ export function PublicLayout({ children }) {
           <Logo />
           <nav><Link to="/courses">Courses</Link><Link to="/#features">Features</Link><Link to="/verify">Verify certificate</Link></nav>
           <div className="grow" />
-          <ThemeMenu /><ThemeToggle />
-          {user ? <Link to={homeFor(user.role)} className="btn btn-primary btn-sm">Open dashboard</Link> : <><Link to="/login" className="btn btn-ghost btn-sm">Sign in</Link><Link to="/register" className="btn btn-primary btn-sm">Get started</Link></>}
+          <div className="row gap-sm pub-utils">
+            <span className="pub-extra"><SoundToggle /></span>
+            <ThemeMenu />
+            <span className="pub-extra"><ThemeToggle /></span>
+          </div>
+          {user ? <Link to={homeFor(user.role)} className="btn btn-primary btn-sm pub-dash">Open dashboard</Link> : <div className="row gap-sm pub-cta"><Link to="/login" className="btn btn-ghost btn-sm">Sign in</Link><Link to="/register" className="btn btn-primary btn-sm">Get started</Link></div>}
         </div>
       </header>
       <main>{children}</main>

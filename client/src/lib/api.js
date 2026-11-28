@@ -1,4 +1,14 @@
+import { inferMime, kindOfMime } from './assets';
+
 const BASE = import.meta.env.VITE_API_URL || '';
+let modePromise = null;
+
+function getUploadMode() {
+  if (!modePromise) {
+    modePromise = request('/uploads/mode').catch(() => ({ blobClient: false }));
+  }
+  return modePromise;
+}
 
 export class ApiError extends Error {
   constructor(message, status, details) {
@@ -54,8 +64,32 @@ export const api = {
     return json.data ?? json;
   },
 
-  // Multipart upload with progress (XHR gives upload progress events; fetch does not).
-  upload(file, purpose, { onProgress, signal } = {}) {
+  // Uploads directly to Vercel Blob when enabled (supports >4.5 MB videos), or falls back to multipart XHR.
+  async upload(file, purpose, { onProgress, signal } = {}) {
+    const mode = await getUploadMode();
+    if (mode?.blobClient) {
+      const { upload } = await import('@vercel/blob/client');
+      const clean = (file.name || 'file').replace(/[^\w.\-()]+/g, '_').slice(-60) || 'file';
+      const contentType = inferMime(file);
+      const blob = await upload(`${purpose}/${Date.now()}-${clean}`, file, {
+        access: 'public',
+        handleUploadUrl: `${BASE}/api/uploads/blob-token`,
+        headers: { 'X-Requested-With': 'edustack' },
+        clientPayload: JSON.stringify({ purpose }),
+        contentType,
+        multipart: file.size > 4.5 * 1024 * 1024,
+        abortSignal: signal,
+        onUploadProgress: (e) => onProgress?.(Math.min(100, Math.round(e.percentage || 0))),
+      });
+      return {
+        url: blob.url,
+        name: (file.name || 'file').replace(/[^\w.\- ()]+/g, '_').slice(-100),
+        size: file.size,
+        mime: blob.contentType || contentType,
+        kind: kindOfMime(blob.contentType || contentType, file.name),
+      };
+    }
+
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${BASE}/api/uploads?purpose=${encodeURIComponent(purpose)}`);

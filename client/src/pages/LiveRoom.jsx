@@ -320,9 +320,10 @@ function Room({ courseId, liveId, user, isManager, title, localStream, initial, 
     if (!(await confirm({ title: 'End class for everyone?', message: recRef.current ? 'Everyone is disconnected and the recording is saved to Lessons. Please keep this tab open while it uploads.' : 'Everyone is disconnected.', confirmText: 'End class', danger: true }))) return;
     ending.current = true;
     await new Promise((res) => emit('live:end', {}, res));
+    const hadRec = Boolean(recRef.current);
     const r = await finishRecording();
     setSaving(null);
-    if (r?.saved) toast.success('Recording saved. It is now in the Lessons tab.'); else if (recRef.current === null && opts.record) toast.info('No recording data was captured.');
+    if (r?.saved) toast.success('Recording saved. It is now in the Lessons tab.'); else if (hadRec && opts.record) toast.error('Could not save the recording.');
     onClosed({ reason: 'ended-host' });
   };
 

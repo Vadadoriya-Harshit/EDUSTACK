@@ -24,6 +24,9 @@ const schema = Joi.object({
   SMTP_HOST: Joi.string().allow('').optional(),
   SMTP_PORT: Joi.number().default(465),
   STRIPE_SECRET_KEY: Joi.string().allow('').optional(),
+  RAZORPAY_KEY_ID: Joi.string().allow('').optional(),
+  RAZORPAY_KEY_SECRET: Joi.string().allow('').optional(),
+  RAZORPAY_WEBHOOK_SECRET: Joi.string().allow('').optional(),
   UPLOAD_DIR: Joi.string().allow('').default(''),
   MAX_UPLOAD_MB: Joi.number().min(1).max(4096).default(300),
   MAX_RECORDING_MB: Joi.number().min(10).max(8192).default(1500),
@@ -59,6 +62,11 @@ module.exports = Object.freeze({
     host: value.SMTP_HOST || '', port: value.SMTP_PORT,
   },
   stripeKey: value.STRIPE_SECRET_KEY || '',
+  razorpay: {
+    keyId: (value.RAZORPAY_KEY_ID || '').trim(),
+    keySecret: (value.RAZORPAY_KEY_SECRET || '').trim(),
+    webhookSecret: (value.RAZORPAY_WEBHOOK_SECRET || '').trim(),
+  },
   uploads: {
     dir: path.resolve(value.UPLOAD_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), 'edustack-uploads') : path.join(__dirname, '..', '..', 'uploads'))),
     maxMb: value.MAX_UPLOAD_MB, maxRecordingMb: value.MAX_RECORDING_MB,

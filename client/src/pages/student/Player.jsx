@@ -7,7 +7,7 @@ import { api } from '../../lib/api';
 import { connectSocket } from '../../lib/socket';
 import { useAuth, useConfirm, useToast } from '../../lib/contexts';
 import { useAsync, fmtDateTime, timeAgo } from '../../lib/hooks';
-import { Link, Redirect, useNavigate } from '../../lib/router';
+import { Link, Redirect, useNavigate, useSearchParams } from '../../lib/router';
 import { AiMark, Badge, Button, Card, EmptyState, ErrorState, Field, Input, Markdown, Modal, Progress, Skeleton, Tabs, Textarea, cx } from '../../components/ui';
 import { Ring } from '../../components/charts';
 import { Flashcards } from '../../components/study';
@@ -255,6 +255,7 @@ export default function Player({ id }) {
   const { user } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
+  const lessonParam = useSearchParams().get('lesson');
   const { data, error, loading, reload } = useAsync(() => api.get(`/courses/${id}`), [id]);
   const [tab, setTab] = useState('lesson');
   const [active, setActive] = useState(null);
@@ -266,7 +267,15 @@ export default function Player({ id }) {
   const [classSum, setClassSum] = useState(null);
 
   const course = data?.course;
-  useEffect(() => { if (course && !active && course.sessions[0]) setActive(course.sessions[0]._id); }, [course]); // eslint-disable-line
+  useEffect(() => {
+    if (!course?.sessions?.length) return;
+    if (lessonParam && course.sessions.some((s) => String(s._id) === lessonParam)) {
+      setActive(lessonParam);
+      setTab('lesson');
+    } else if (!active || !course.sessions.some((s) => String(s._id) === String(active))) {
+      setActive(course.sessions[0]._id);
+    }
+  }, [course, lessonParam]); // eslint-disable-line
   const done = useMemo(() => new Set((data?.enrollment?.completedSessions || []).map(String)), [data]);
 
   if (loading && !data) return <Skeleton h={420} r={20} />;

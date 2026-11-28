@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LuCheck, LuInfo, LuTrophy, LuTriangleAlert, LuX } from 'react-icons/lu';
 import { api } from './api';
+import { sound } from './sound';
 import { applyPaletteVars, DEFAULT_CUSTOM } from './themes';
 
 /* ---------------- Auth ---------------- */
@@ -106,13 +107,16 @@ export function UiProvider({ children }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), type === 'error' ? 6000 : 3500);
   }, []);
   const toast = useMemo(() => ({
-    success: (m) => push('success', m), error: (m) => push('error', m?.message || m), info: (m) => push('info', m),
+    success: (m) => { sound.success(); push('success', m); },
+    error: (m) => { sound.error(); push('error', m?.message || m); },
+    info: (m) => { sound.tap(); push('info', m); },
     // Shows XP / level-up / badge rewards returned by the API (ignored when null).
     reward: (r) => {
       if (!r) return;
       const parts = [`+${r.xp} XP`];
       if (r.leveledUp) parts.push(`Level ${r.level}!`);
       (r.badges || []).forEach((b) => parts.push(`Badge: ${b.name}`));
+      sound.reward();
       push('reward', parts.join('  ·  '));
     },
   }), [push]);

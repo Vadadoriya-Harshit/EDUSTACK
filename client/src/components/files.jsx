@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react';
-import { LuUpload, LuX, LuFileText, LuFileVideo, LuFileAudio, LuImage, LuFile, LuCircleCheck, LuDownload, LuExternalLink } from 'react-icons/lu';
+import { useEffect, useRef, useState } from 'react';
+import { LuUpload, LuX, LuFileText, LuFileVideo, LuFileAudio, LuImage, LuFile, LuCircleCheck, LuDownload, LuExternalLink, LuTriangleAlert } from 'react-icons/lu';
 import { api } from '../lib/api';
-import { PURPOSES, assetUrl, fmtBytes } from '../lib/assets';
+import { PURPOSES, assetUrl, fmtBytes, kindOfMime } from '../lib/assets';
 import { useToast } from '../lib/contexts';
 import { cx } from './ui';
 
 const ICON = { video: LuFileVideo, 'live-recording': LuFileVideo, audio: LuFileAudio, image: LuImage, pdf: LuFileText, document: LuFileText, text: LuFileText, file: LuFile };
-export const kindOfMime = (m = '') => (m.startsWith('video') ? 'video' : m.startsWith('audio') ? 'audio' : m.startsWith('image') ? 'image' : m === 'application/pdf' ? 'pdf' : 'document');
+export { kindOfMime };
 
 // Drag-and-drop uploader with live progress, preview and replace/remove. `value` = { url, name, size, kind } | null.
 export function FileDrop({ purpose, value, onChange, label, hint, shape = 'rect', compact = false, disabled = false }) {
@@ -78,11 +78,25 @@ const ytId = (u = '') => /(?:youtu\.be\/|v=|embed\/)([\w-]{11})/.exec(u)?.[1];
 export function MediaViewer({ url, kind, name, poster }) {
   const src = assetUrl(url);
   const yt = ytId(url);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+
+  if (!src) return <div className="audio-card"><LuFile size={40} style={{ color: 'var(--brand)' }} /><b>{name || 'No media file'}</b><span className="muted small">No file URL is attached to this lesson yet.</span></div>;
   if (yt) return <div className="video"><iframe title={name} src={`https://www.youtube.com/embed/${yt}`} allowFullScreen loading="lazy" /></div>;
-  if (kind === 'video' || kind === 'live-recording' || /\.(mp4|webm|mov|ogg)$/i.test(url || '')) return <div className="video"><video key={src} src={src} poster={poster} controls controlsList="nodownload" preload="metadata" playsInline /></div>;
-  if (kind === 'audio' || /\.(mp3|wav|m4a)$/i.test(url || '')) return <div className="audio-card"><LuFileAudio size={40} style={{ color: 'var(--brand)' }} /><b>{name}</b><audio key={src} src={src} controls preload="metadata" style={{ width: '100%' }} /></div>;
-  if (kind === 'image') return <div className="image-view"><img src={src} alt={name} /></div>;
-  if (kind === 'pdf' || /\.pdf$/i.test(url || '')) return (
+  if (failed) {
+    return (
+      <div className="audio-card">
+        <LuTriangleAlert size={40} style={{ color: 'var(--warn)' }} />
+        <b>{name}</b>
+        <span className="muted small">This media file could not be loaded. Re-upload the lesson or record a new session if the file was stored before cloud storage was enabled.</span>
+        <a className="btn btn-ghost btn-sm" href={src} target="_blank" rel="noreferrer noopener"><LuExternalLink /> Open direct link</a>
+      </div>
+    );
+  }
+  if (kind === 'video' || kind === 'live-recording' || /\.(mp4|webm|mov|ogg)(?:[?#]|$)/i.test(url || '')) return <div className="video"><video key={src} src={src} poster={poster ? assetUrl(poster) : undefined} controls controlsList="nodownload" preload="metadata" playsInline onError={() => setFailed(true)} /></div>;
+  if (kind === 'audio' || /\.(mp3|wav|m4a)(?:[?#]|$)/i.test(url || '')) return <div className="audio-card"><LuFileAudio size={40} style={{ color: 'var(--brand)' }} /><b>{name}</b><audio key={src} src={src} controls preload="metadata" style={{ width: '100%' }} onError={() => setFailed(true)} /></div>;
+  if (kind === 'image' || /\.(png|jpe?g|webp|gif)(?:[?#]|$)/i.test(url || '')) return <div className="image-view"><img key={src} src={src} alt={name} onError={() => setFailed(true)} /></div>;
+  if (kind === 'pdf' || /\.pdf(?:[?#]|$)/i.test(url || '')) return (
     <div className="pdf-view">
       <div className="row between small" style={{ padding: '8px 12px' }}><b className="trunc"><LuFileText style={{ verticalAlign: -2 }} /> {name}</b><a className="btn btn-ghost btn-sm" href={src} target="_blank" rel="noreferrer noopener"><LuExternalLink /> Open</a></div>
       <object data={`${src}#toolbar=1&navpanes=0`} type="application/pdf" aria-label={name}>

@@ -261,10 +261,9 @@ router.post('/courses/:id/submissions/:sid/feedback', auth.instructor, limits.ai
   const a = course.assignments.id(sub.assignmentId);
   if (!a) throw ApiError.notFound('Assignment not found');
   let content = '', analysed = 'note-only';
-  const abs = storage.urlToPath(sub.fileUrl);
-  if (abs && /\.(txt|md|csv|json|py|js|ts|java|c|cpp|h|cs|go|rs|sql|sh|log)$/i.test(abs)) {
-    const st = await fsp.stat(abs).catch(() => null);
-    if (st && st.size <= 80 * 1024) { content = (await fsp.readFile(abs, 'utf8')).slice(0, 20000); analysed = 'file'; }
+  if (sub.fileUrl && /\.(txt|md|csv|json|py|js|ts|java|c|cpp|h|cs|go|rs|sql|sh|log)(?:[?#]|$)/i.test(sub.fileUrl)) {
+    const buf = await storage.readBuffer(sub.fileUrl, 80 * 1024).catch(() => null);
+    if (buf) { content = buf.toString('utf8').slice(0, 20000); analysed = 'file'; }
   }
   if (!content && !sub.note) throw ApiError.badRequest('This submission is a PDF/Office/media file that the AI cannot read. Add your own feedback, or ask the student for a text/code file.');
   const out = await ai.generateJson({

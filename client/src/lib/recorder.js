@@ -130,7 +130,7 @@ export class ClassRecorder {
     const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
     this.recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_400_000, audioBitsPerSecond: 96_000 });
     this.recorder.ondataavailable = (e) => e.data && e.data.size && this.uploader.push(e.data);
-    this.recorder.start(10_000); // a chunk every 10 s: a crash loses at most ~10 s
+    this.recorder.start(6_000); // 6s chunks stay safely below serverless payload limits
     this.startedAt = Date.now();
   }
   get seconds() { return this.startedAt ? Math.round((Date.now() - this.startedAt) / 1000) : 0; }

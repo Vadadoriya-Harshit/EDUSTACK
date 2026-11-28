@@ -3,6 +3,7 @@ import { LuUser, LuPalette, LuShield, LuSun, LuMoon, LuMonitor, LuSmartphone, Lu
 import { api } from '../lib/api';
 import { useAuth, useTheme, useToast } from '../lib/contexts';
 import { useSearchParams } from '../lib/router';
+import { isSoundEnabled, setSoundEnabled, sound, subscribeSound } from '../lib/sound';
 import { DEFAULT_CUSTOM, THEME_PRESETS } from '../lib/themes';
 import { AiMark, Avatar, Badge, Button, Card, Field, Input, PageHeader, Progress, Tabs, Textarea, cx } from '../components/ui';
 import { FileDrop } from '../components/files';
@@ -48,13 +49,15 @@ export default function Settings() {
   const [p, setP] = useState({ firstName: user.firstName, lastName: user.lastName, bio: user.bio || '', avatarUrl: user.avatarUrl || '' });
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const [busy, setBusy] = useState(false);
+  const [sfx, setSfx] = useState(isSoundEnabled);
+  useEffect(() => subscribeSound(setSfx), []);
 
   const save = async (patch, msg = 'Saved') => {
     setBusy(true);
     try { const d = await api.patch('/users/me', patch); setUser(d.user); toast.success(msg); } catch (e) { toast.error(e); } finally { setBusy(false); }
   };
   const syncAppearance = (prefs) => {
-    api.patch('/users/me', { preferences: prefs }).then((d) => setUser(d.user)).catch(() => {});
+    api.patch('/users/me', { preferences: prefs }).then((d) => setUser(d.user)).catch(() => { });
   };
   const pickPreset = (id) => {
     setPalette(id);
@@ -89,7 +92,7 @@ export default function Settings() {
             <h3>Display mode</h3><p className="muted small">Choose light, dark, or match your system preference.</p>
             <div className="grid g3">
               {[['light', 'Light', LuSun], ['dark', 'Dark', LuMoon], ['system', 'System', LuMonitor]].map(([v, l, Icon]) => (
-                <button key={v} type="button" className={cx('option', theme === v && 'sel')} style={{ flexDirection: 'column', margin: 0, padding: 18 }} onClick={() => { setTheme(v); syncAppearance({ theme: v }); }} aria-pressed={theme === v}><Icon size={22} />{l}</button>
+                <button key={v} type="button" className={cx('option', theme === v && 'sel')} style={{ flexDirection: 'column', margin: 0, padding: 18 }} onClick={() => { sound.tap(); setTheme(v); syncAppearance({ theme: v }); }} aria-pressed={theme === v}><Icon size={22} />{l}</button>
               ))}
             </div>
           </Card>
@@ -139,8 +142,13 @@ export default function Settings() {
           </Card>
 
           <Card>
-            <label className="row between" style={{ cursor: 'pointer' }}><span><b>Email notifications</b><div className="muted small">Receive important updates by email.</div></span>
-              <input type="checkbox" className="ios-switch" checked={user.preferences?.emailNotifications ?? true} onChange={(e) => save({ preferences: { emailNotifications: e.target.checked } }, 'Preference saved')} /></label>
+            <div className="col gap">
+              <label className="row between" style={{ cursor: 'pointer' }}><span><b>UI sound effects</b><div className="muted small">Subtle glass taps, chimes, and feedback sounds.</div></span>
+                <input type="checkbox" className="ios-switch" checked={sfx} onChange={(e) => { const next = e.target.checked; setSoundEnabled(next); if (next) sound.toggle(true); }} /></label>
+              <hr className="divider" style={{ margin: '4px 0' }} />
+              <label className="row between" style={{ cursor: 'pointer' }}><span><b>Email notifications</b><div className="muted small">Receive important updates by email.</div></span>
+                <input type="checkbox" className="ios-switch" checked={user.preferences?.emailNotifications ?? true} onChange={(e) => { sound.toggle(e.target.checked); save({ preferences: { emailNotifications: e.target.checked } }, 'Preference saved'); }} /></label>
+            </div>
           </Card>
         </div>
       )}

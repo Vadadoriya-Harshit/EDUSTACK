@@ -42,4 +42,18 @@ const POLICIES = {
   chat: { kinds: ['image'], mb: 4, roles: ['student', 'instructor', 'admin'] },
 };
 
-module.exports = { sniff, POLICIES };
+const KIND_MIMES = {
+  image: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  video: ['video/mp4', 'video/webm', 'video/quicktime'],
+  audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/webm'],
+  pdf: ['application/pdf'],
+  document: [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/zip',
+  ],
+  text: ['text/plain', 'text/markdown', 'text/csv', 'application/json'],
+};
+
+module.exports = { sniff, POLICIES, KIND_MIMES };

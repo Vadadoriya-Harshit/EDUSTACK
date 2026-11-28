@@ -3,6 +3,7 @@ import { Link } from '../lib/router';
 import { api } from '../lib/api';
 import { useAsync, fmtMoney } from '../lib/hooks';
 import { AiMark, Badge } from '../components/ui';
+import { LandingHeroArtwork } from '../components/artwork';
 import { CourseCard } from './Catalog';
 
 const FEATURES = [
@@ -31,7 +32,8 @@ export default function Landing() {
             <div className="row gap wrap"><Link to="/register" className="btn btn-primary btn-lg">Start learning free <LuArrowRight /></Link><Link to="/courses" className="btn btn-ghost btn-lg">Browse courses</Link></div>
             <div className="row gap-lg mt-lg muted small wrap"><span className="row gap-sm"><LuUsers /> Students & instructors</span><span className="row gap-sm"><LuClock /> Live + recorded</span><span className="row gap-sm"><LuShieldCheck /> Secure by design</span></div>
           </div>
-          <div style={{ position: 'relative' }}>
+          <div className="hero-visual" style={{ position: 'relative' }}>
+            <LandingHeroArtwork />
             <div className="mock glass">
               <div className="mock-bar"><i /><i /><i /></div>
               <div className="row between mb"><div><b>Intro to Machine Learning</b><div className="muted tiny">Lesson 4 · Gradient descent</div></div><Badge tone="ok">68% done</Badge></div>
@@ -42,8 +44,8 @@ export default function Landing() {
                 <div className="row gap-sm wrap"><Badge tone="brand"><LuBookOpen /> Lesson 4 · Gradient descent</Badge><Badge tone="brand"><LuBookOpen /> Quiz 2 · Explanation</Badge></div>
               </div>
             </div>
-            <div className="float-card glass" style={{ right: -10, top: -26 }}><div className="row gap-sm"><AiMark style={{ color: 'var(--brand)' }} /><b className="small">Quiz generated in 4s</b></div></div>
-            <div className="float-card glass" style={{ left: -22, bottom: -22, animationDelay: '-4s' }}><div className="row gap-sm"><LuAward style={{ color: '#f59e0b' }} /><b className="small">Certificate verified ✓</b></div></div>
+            <div className="float-card float-card-a glass"><div className="row gap-sm"><AiMark style={{ color: 'var(--brand)' }} /><b className="small">Quiz generated in 4s</b></div></div>
+            <div className="float-card float-card-b glass"><div className="row gap-sm"><LuAward style={{ color: '#f59e0b' }} /><b className="small">Certificate verified ✓</b></div></div>
           </div>
         </div>
       </section>
@@ -51,7 +53,7 @@ export default function Landing() {
       <section className="block" id="features">
         <div className="container">
           <div className="section-head"><Badge tone="brand">Features</Badge><h2 style={{ marginTop: 12 }}>Everything a modern classroom needs</h2><p className="muted">Built around the full learning loop: learn, practise, get help, prove it.</p></div>
-          <div className="grid g3">{FEATURES.map(([Icon, t, d]) => <div key={t} className="card feature card-hover"><div className="icon"><Icon /></div><h3>{t}</h3><p className="muted" style={{ margin: 0 }}>{d}</p></div>)}</div>
+          <div className="grid g3">{FEATURES.map(([Icon, t, d], idx) => <div key={t} className="card feature card-hover stagger-card" style={{ '--stagger': idx }}><div className="icon"><Icon /></div><h3>{t}</h3><p className="muted" style={{ margin: 0 }}>{d}</p></div>)}</div>
         </div>
       </section>
 

@@ -13,12 +13,13 @@ async function start(courseId, sessionId) {
   const s = course?.sessions.find((x) => String(x._id) === String(sessionId));
   if (!s) throw new Error('Lesson not found');
   const abs = storage.urlToPath(s.url);
-  const ext = abs ? abs.split('.').pop().toLowerCase() : '';
-  if (!abs || !MIME[ext]) throw Object.assign(new Error('Only uploaded video or audio files can be transcribed.'), { status: 400 });
+  const pathStr = abs || (storage.isBlobUrl(s.url) ? new URL(s.url).pathname : '');
+  const ext = pathStr ? pathStr.split('.').pop().toLowerCase() : '';
+  if (!pathStr || !MIME[ext]) throw Object.assign(new Error('Only uploaded video or audio files can be transcribed.'), { status: 400 });
   await set(courseId, sessionId, { transcriptStatus: 'processing' });
   setImmediate(async () => {
     try {
-      const text = await ai.transcribeFile(abs, MIME[ext]);
+      const text = await storage.withLocalFile(s.url, (localPath) => ai.transcribeFile(localPath, MIME[ext]));
       await set(courseId, sessionId, { transcript: text.slice(0, 190000), transcriptStatus: 'ready', transcriptSource: 'ai' });
       rag.invalidate(courseId);
     } catch (e) {

@@ -7,7 +7,7 @@ import { useConfirm, useToast } from '../../lib/contexts';
 import { useAsync, fmtDateTime, timeAgo } from '../../lib/hooks';
 import { Link, useNavigate } from '../../lib/router';
 import { BarList } from '../../components/charts';
-import { FileDrop, FileChips, kindOfMime } from '../../components/files';
+import { FileDrop, FileChips, MediaViewer, kindOfMime } from '../../components/files';
 import { ClassSummary } from '../../components/classSummary';
 import { assetUrl, fmtBytes, fmtDuration } from '../../lib/assets';
 import {
@@ -86,6 +86,7 @@ function Overview({ course, reload }) {
 function Lessons({ course, reload }) {
   const toast = useToast(); const confirm = useConfirm();
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(null);
   const [file, setFile] = useState(null);
   const [f, setF] = useState({ name: '', category: 'General', durationMin: '', transcript: '' });
   const [busy, setBusy] = useState(false);
@@ -99,20 +100,33 @@ function Lessons({ course, reload }) {
   const transcribe = async (s) => { try { await api.post(`/ai/courses/${course._id}/sessions/${s._id}/transcribe`); toast.success('AI transcription started. This can take a few minutes.'); reload(); } catch (e) { toast.error(e); } };
   const hasWork = course.sessions.some((s) => s.transcriptStatus === 'processing');
   useEffect(() => { if (!hasWork) return undefined; const t = setInterval(reload, 8000); return () => clearInterval(t); }, [hasWork, reload]);
-  const canAi = (s) => ['video', 'audio', 'live-recording'].includes(s.kind) && s.url?.startsWith('/uploads/');
+  const canAi = (s) => ['video', 'audio', 'live-recording'].includes(s.kind) && Boolean(s.url) && (s.url.startsWith('/uploads/') || s.url.includes('.blob.vercel-storage.com/'));
+  const isMedia = (s) => ['video', 'audio', 'live-recording'].includes(s.kind);
   return (
     <>
       <div className="row between mb"><span className="muted">{course.sessions.length} lessons</span><Button icon={LuPlus} onClick={() => setOpen(true)}>Add lesson</Button></div>
       {course.sessions.length === 0 ? <EmptyState icon={LuListVideo} title="No lessons yet" text="Upload a video, audio, PDF or slides. Drag and drop works too." action={<Button icon={LuUpload} onClick={() => setOpen(true)}>Upload first lesson</Button>} /> : (
         <Card style={{ padding: 8 }}>{course.sessions.map((s, i) => (
           <div key={s._id} className="timeline-item" style={{ padding: '12px 10px', alignItems: 'center' }}><span className="faint">{String(i + 1).padStart(2, '0')}</span>
-            <span className="grow"><b>{s.name}</b><div className="muted tiny">{[s.kind === 'live-recording' ? 'Live recording' : s.kind, s.sizeBytes ? fmtBytes(s.sizeBytes) : null, s.durationSec ? fmtDuration(s.durationSec) : null].filter(Boolean).join(' · ')}</div></span>
+            <button type="button" className="grow" onClick={() => setPreview(s)} style={{ background: 'none', border: 0, textAlign: 'left', color: 'inherit', padding: 0, cursor: 'pointer', font: 'inherit' }}>
+              <b>{s.name}</b><div className="muted tiny">{[s.kind === 'live-recording' ? 'Live recording' : s.kind, s.sizeBytes ? fmtBytes(s.sizeBytes) : null, s.durationSec ? fmtDuration(s.durationSec) : null].filter(Boolean).join(' · ')}</div>
+            </button>
             {s.kind === 'live-recording' && <Badge tone="bad">● recorded live</Badge>}
             {s.transcriptStatus === 'ready' && <Badge tone="ok">{s.transcriptSource === 'ai' ? 'AI transcript' : 'transcript'}</Badge>}
             {s.transcriptStatus === 'processing' && <Badge tone="warn"><span className="spinner" style={{ width: 11, height: 11 }} /> transcribing</Badge>}
             {canAi(s) && s.transcriptStatus !== 'processing' && s.transcriptStatus !== 'ready' && <Button size="sm" variant="soft" icon={AiMark} disabled={!aiOn} title={aiOn ? '' : 'Enable EduStack AI on the server'} onClick={() => transcribe(s)}>{s.transcriptStatus === 'failed' ? 'Retry AI transcript' : 'AI transcript'}</Button>}
+            <Button size="sm" variant="ghost" icon={isMedia(s) ? LuPlay : LuEye} onClick={() => setPreview(s)}>{isMedia(s) ? 'Play' : 'View'}</Button>
             <Badge>{s.category}</Badge>
             <button className="icon-btn" aria-label="Delete lesson" onClick={async () => { if (await confirm({ title: 'Delete lesson?', message: `${s.name}. The uploaded file is deleted too.`, danger: true, confirmText: 'Delete' })) { await api.del(`/courses/${course._id}/sessions/${s._id}`).then(reload).catch(toast.error); } }}><LuTrash2 /></button></div>))}</Card>)}
+      {preview && (
+        <Modal title={preview.name} onClose={() => setPreview(null)} wide>
+          <MediaViewer url={preview.url} kind={preview.kind} name={preview.name} poster={course.thumbnailUrl} />
+          <div className="row between wrap gap mt">
+            <span className="muted small row gap-sm wrap">{preview.category}{preview.kind === 'live-recording' && <Badge tone="bad">● recorded live</Badge>}{preview.sizeBytes ? <span>{fmtBytes(preview.sizeBytes)}</span> : null}</span>
+            <Link className="btn btn-soft btn-sm" to={`/learn/${course._id}?lesson=${preview._id}`}><LuPlay /> Open in course player</Link>
+          </div>
+          {preview.transcript && <Card className="mt" style={{ maxHeight: 180, overflowY: 'auto' }}><b className="tiny muted">Transcript</b><p className="small" style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{preview.transcript}</p></Card>}
+        </Modal>)}
       {open && (
         <Modal title="Add a lesson" onClose={() => setOpen(false)} wide>
           <form onSubmit={add}>
@@ -142,8 +156,8 @@ function QuizEditor({ course, initial, onClose, reload }) {
   return (
     <Modal title={initial ? 'Review AI-generated quiz' : 'Create quiz'} onClose={onClose} wide>
       <form onSubmit={save}>
-        <div className="grid g4" style={{ gap: 12 }}>
-          <div style={{ gridColumn: 'span 2' }}><Field label="Title"><Input value={q.title} onChange={(e) => setQ({ ...q, title: e.target.value })} required /></Field></div>
+        <div className="grid quiz-meta-grid" style={{ gap: 12 }}>
+          <div className="quiz-span"><Field label="Title"><Input value={q.title} onChange={(e) => setQ({ ...q, title: e.target.value })} required /></Field></div>
           <Field label="Time (min)"><Input type="number" min="1" value={q.timeLimitMin} onChange={(e) => setQ({ ...q, timeLimitMin: e.target.value })} /></Field>
           <Field label="Pass %"><Input type="number" min="0" max="100" value={q.passPercent} onChange={(e) => setQ({ ...q, passPercent: e.target.value })} /></Field>
         </div>
@@ -281,7 +295,7 @@ function Live({ course, reload }) {
             <button className="icon-btn" aria-label="Delete" onClick={() => api.del(`/courses/${course._id}/live/${l._id}`).then(reload).catch(toast.error)}><LuTrash2 /></button></div></div>
           {l.status === 'ended' && (
             <div className="row gap-sm wrap mt">
-              {rec(l) === 'ready' && <Link className="btn btn-soft btn-sm" to={`/learn/${course._id}`}><LuPlay /> Recording in Lessons</Link>}
+              {rec(l) === 'ready' && <Link className="btn btn-soft btn-sm" to={`/learn/${course._id}?lesson=${l.recording.lessonId}`}><LuPlay /> Watch recording</Link>}
               {rec(l) === 'processing' && <Badge tone="warn"><span className="spinner" style={{ width: 11, height: 11 }} /> saving recording</Badge>}
               {['recording', 'failed'].includes(rec(l)) && l.recording.bytes > 0 && <Button size="sm" variant="soft" loading={busy === l._id} onClick={() => publish(l)}>Publish partial recording ({fmtBytes(l.recording.bytes)})</Button>}
               {rec(l) === 'none' && <Badge>no recording</Badge>}

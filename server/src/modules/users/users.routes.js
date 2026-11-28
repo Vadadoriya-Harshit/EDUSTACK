@@ -7,8 +7,11 @@ const validate = require('../../middleware/validate');
 const asyncHandler = require('../../utils/asyncHandler');
 const ApiError = require('../../utils/ApiError');
 const { parsePage, pageResult } = require('../../utils/pagination');
+const storage = require('../../services/storage.service');
 
 router.use(authenticate);
+
+const storedAvatar = (v, h) => (!v || storage.isValidUrl(v, 'avatar') ? v : h.error('any.invalid'));
 
 router.patch(
   '/me',
@@ -17,7 +20,7 @@ router.patch(
       firstName: Joi.string().trim().max(50),
       lastName: Joi.string().trim().max(50),
       bio: Joi.string().allow('').max(500),
-      avatarUrl: Joi.string().max(500).pattern(/^\/uploads\/avatar\/[\w\-.]+$/).allow(''),
+      avatarUrl: Joi.string().max(500).allow('').custom(storedAvatar).messages({ 'any.invalid': 'Upload an avatar image instead of pasting a link' }),
       preferences: Joi.object({
         theme: Joi.string().valid('light', 'dark', 'system'),
         palette: Joi.string().valid('aurora', 'ocean', 'sunset', 'emerald', 'royal', 'cyber', 'amber', 'midnight', 'custom'),

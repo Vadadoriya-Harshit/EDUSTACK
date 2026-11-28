@@ -231,7 +231,7 @@ router.get('/system', asyncHandler(async (_req, res) => {
     cpuLoad: os.loadavg()[0],
     storage: await require('../../services/storage.service').stats(),
     integrations: {
-      gemini: !!config.gemini.apiKey, email: !!(config.mail.resendKey || config.mail.user), stripe: !!config.stripeKey, storage: true,
+      gemini: !!config.gemini.apiKey, email: !!(config.mail.resendKey || config.mail.user), razorpay: !!(config.razorpay.keyId && config.razorpay.keySecret), storage: true,
     },
   });
 }));

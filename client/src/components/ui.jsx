@@ -3,8 +3,39 @@ import { createPortal } from 'react-dom';
 import { LuStar, LuSearch, LuInbox, LuTriangleAlert, LuChevronLeft, LuChevronRight, LuX, LuArrowUp, LuArrowDown, LuCalendar } from 'react-icons/lu';
 import { initials } from '../lib/hooks';
 import { assetUrl } from '../lib/assets';
+import { sound } from '../lib/sound';
 
 export const cx = (...a) => a.filter(Boolean).join(' ');
+
+export function BrandMark({ size = 21 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M14 19.5 5 15.2l2.6-1.2L14 17.1l6.4-3.1 2.6 1.2L14 19.5Z" fill="currentColor" fillOpacity=".45" />
+      <path d="M14 15.6 5 11.3l2.6-1.2L14 13.2l6.4-3.1 2.6 1.2-9 4.3Z" fill="currentColor" fillOpacity=".76" />
+      <path d="M14 4.5 23 8.8 14 13.1 5 8.8 14 4.5Z" fill="currentColor" />
+      <path d="M9.5 21.4 14 23.5l4.5-2.1v2.1L14 25.6l-4.5-2.1v-2.1Z" fill="currentColor" fillOpacity=".9" />
+    </svg>
+  );
+}
+
+/** Shared Liquid Glass splash & route-suspense loader across EduStack. */
+export function AppLoader({ full = false, label = 'Loading EduStack', sub = 'Preparing workspace…' }) {
+  return (
+    <div className={cx('app-loader', full && 'full')} role="status" aria-live="polite" aria-label={label}>
+      <div className="app-loader-card glass">
+        <div className="loader-orbit" aria-hidden="true">
+          <span className="loader-ring" />
+          <span className="loader-ring loader-ring-2" />
+          <span className="loader-emblem"><BrandMark size={28} /></span>
+        </div>
+        <div className="loader-title">Edu<span className="brand-accent">Stack</span></div>
+        <div className="loader-label">{label}</div>
+        {sub && <div className="tiny muted">{sub}</div>}
+        <div className="loader-track" aria-hidden="true"><i /></div>
+      </div>
+    </div>
+  );
+}
 
 // Proprietary EduStack AI emblem (hexagonal stacked core, distinct from third-party star/sparkle logos).
 export function AiMark({ size = '1em', className, style }) {
@@ -18,9 +49,14 @@ export function AiMark({ size = '1em', className, style }) {
   );
 }
 
-export function Button({ variant = 'primary', size, block, loading, icon: Icon, children, className, ...p }) {
+export function Button({ variant = 'primary', size, block, loading, icon: Icon, children, className, onClick, ...p }) {
   return (
-    <button className={cx('btn', `btn-${variant}`, size && `btn-${size}`, block && 'btn-block', className)} disabled={loading || p.disabled} {...p}>
+    <button
+      className={cx('btn', `btn-${variant}`, size && `btn-${size}`, block && 'btn-block', className)}
+      disabled={loading || p.disabled}
+      onClick={(e) => { sound.tap(); onClick?.(e); }}
+      {...p}
+    >
       {loading ? <span className="spinner" /> : Icon ? <Icon /> : null}
       {children}
     </button>
@@ -240,11 +276,11 @@ export function SearchBox({ value, onChange, placeholder = 'Search…' }) {
 }
 
 export function Tabs({ tabs, value, onChange }) {
-  return <div className="tabs" role="tablist">{tabs.map((t) => <button key={t.id} role="tab" className="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>{t.icon && <t.icon />}{t.label}{t.count != null && <Badge>{t.count}</Badge>}</button>)}</div>;
+  return <div className="tabs" role="tablist">{tabs.map((t) => <button key={t.id} role="tab" className="tab" aria-selected={value === t.id} onClick={() => { sound.tap(); onChange(t.id); }}>{t.icon && <t.icon />}{t.label}{t.count != null && <Badge>{t.count}</Badge>}</button>)}</div>;
 }
 
 export function Chips({ options, value, onChange }) {
-  return <div className="chips">{options.map((o) => <button key={o.value} className="chip" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>)}</div>;
+  return <div className="chips">{options.map((o) => <button key={o.value} className="chip" aria-pressed={value === o.value} onClick={() => { sound.tap(); onChange(o.value); }}>{o.label}</button>)}</div>;
 }
 
 export function Pagination({ meta, onPage }) {

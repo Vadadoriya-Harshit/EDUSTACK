@@ -18,16 +18,18 @@ const svc = require('../courses/courses.service');
 const audit = require('../../services/audit.service');
 const gamification = require('../../services/gamification.service');
 const { notify, notifyMany } = require('../../services/notification.service');
+const storage = require('../../services/storage.service');
 const asyncHandler = require('../../utils/asyncHandler');
 const ApiError = require('../../utils/ApiError');
 
+const stored = (folder) => (v, h) => (storage.isValidUrl(v, folder) ? v : h.error('any.invalid'));
 const id = Joi.string().hex().length(24);
 const params = (...n) => validate(Joi.object(Object.fromEntries(n.map((k) => [k, id.required()]))).unknown(true), 'params');
 const ok = (res, data) => res.json({ status: true, data });
 
 /* ---------------- assignments ---------------- */
 router.post('/:id/assignments', params('id'), auth.instructor,
-  validate(Joi.object({ title: Joi.string().trim().min(2).max(140).required(), description: Joi.string().allow('').max(4000), dueDate: Joi.date().iso(), maxPoints: Joi.number().min(1).max(1000), attachments: Joi.array().max(10).items(Joi.object({ name: Joi.string().max(120), url: Joi.string().pattern(/^\/uploads\/attachment\/[\w\-.]+$/).required(), size: Joi.number(), mime: Joi.string().max(100) })) })),
+  validate(Joi.object({ title: Joi.string().trim().min(2).max(140).required(), description: Joi.string().allow('').max(4000), dueDate: Joi.date().iso(), maxPoints: Joi.number().min(1).max(1000), attachments: Joi.array().max(10).items(Joi.object({ name: Joi.string().max(120), url: Joi.string().max(500).custom(stored('attachment')).required(), size: Joi.number(), mime: Joi.string().max(100) })) })),
   asyncHandler(async (req, res) => {
     const course = await svc.getManagedCourse(req);
     course.assignments.push(req.body);
@@ -49,7 +51,7 @@ router.delete('/:id/assignments/:aid', params('id', 'aid'), auth.instructor, asy
 }));
 
 router.post('/:id/assignments/:aid/submit', params('id', 'aid'), auth.student,
-  validate(Joi.object({ fileUrl: Joi.string().pattern(/^\/uploads\/submission\/[\w\-.]+$/).required().messages({ 'string.pattern.base': 'Upload your work as a file' }), fileName: Joi.string().max(120), fileSize: Joi.number(), note: Joi.string().allow('').max(1000) })),
+  validate(Joi.object({ fileUrl: Joi.string().max(500).custom(stored('submission')).required().messages({ 'any.invalid': 'Upload your work as a file' }), fileName: Joi.string().max(120), fileSize: Joi.number(), note: Joi.string().allow('').max(1000) })),
   asyncHandler(async (req, res) => {
     const course = await svc.getCourseOr404(req.params.id);
     await svc.requireEnrollment(course._id, req.user._id);

@@ -3,28 +3,24 @@ import { LuMail, LuLock, LuUser, LuArrowLeft, LuEye, LuEyeOff } from 'react-icon
 import { Link, useNavigate, useSearchParams } from '../lib/router';
 import { api } from '../lib/api';
 import { useAuth, useToast } from '../lib/contexts';
+import { sound } from '../lib/sound';
 import { AiMark, Button, DateInput, Field, Input, cx } from '../components/ui';
-import { homeFor, Logo, ThemeMenu, ThemeToggle } from '../components/layout';
+import { AuthMobileBanner, AuthShowcase } from '../components/artwork';
+import { homeFor, Logo, SoundToggle, ThemeMenu, ThemeToggle } from '../components/layout';
 
-function AuthFrame({ title, subtitle, children, footer, wide = false }) {
+function AuthFrame({ title, subtitle, children, footer, wide = false, mode = 'login', userType = 'student' }) {
   return (
     <div className="auth">
       <aside className="auth-art">
         <Logo />
-        <div>
-          <h1 style={{ color: '#fff', fontSize: '2.4rem' }}>Your AI-powered classroom.</h1>
-          <p style={{ opacity: .9, maxWidth: 420, fontSize: '1.05rem' }}>Live classes, a tutor that cites your course material, smart quizzes and certificates anyone can verify.</p>
-          <div className="glass" style={{ borderRadius: 18, padding: 16, maxWidth: 380, background: 'rgba(255,255,255,.14)', color: '#fff', borderColor: 'rgba(255,255,255,.25)' }}>
-            <div className="row gap-sm"><AiMark /> <b>EduStack AI Tutor</b></div>
-            <p className="small" style={{ margin: '6px 0 0', opacity: .92 }}>“Explain recursion like I’m new to programming.” — answered in seconds, with sources from your lesson.</p>
-          </div>
-        </div>
-        <span className="small" style={{ opacity: .8 }}>© {new Date().getFullYear()} EduStack</span>
+        <AuthShowcase mode={mode} userType={userType} />
+        <span className="small" style={{ opacity: .82 }}>© {new Date().getFullYear()} EduStack</span>
       </aside>
       <div className="auth-form">
         <div className={cx('auth-box', wide && 'wide')}>
           <div className="auth-mobile-logo"><Logo /></div>
-          <div className="row between" style={{ marginBottom: 10 }}><Link to="/" className="row gap-sm small muted"><LuArrowLeft /> Home</Link><div className="row gap-sm"><ThemeMenu /><ThemeToggle /></div></div>
+          <div className="row between wrap gap-sm auth-top-bar" style={{ marginBottom: 10 }}><Link to="/" className="row gap-sm small muted"><LuArrowLeft /> Home</Link><div className="row gap-sm"><SoundToggle /><ThemeMenu /><ThemeToggle /></div></div>
+          <AuthMobileBanner mode={mode} userType={userType} />
           <h2>{title}</h2><p className="muted">{subtitle}</p>
           {children}
           <div className="small muted" style={{ textAlign: 'center', marginTop: 12 }}>{footer}</div>
@@ -71,7 +67,7 @@ export function Login() {
     } catch (err) { toast.error(err); if (need2fa) setCode(''); } finally { setBusy(false); }
   };
   return (
-    <AuthFrame title="Welcome back" subtitle="Sign in to continue learning." footer={<>New here? <Link to="/register">Create an account</Link></>}>
+    <AuthFrame mode="login" title="Welcome back" subtitle="Sign in to continue learning." footer={<>New here? <Link to="/register">Create an account</Link></>}>
       <form onSubmit={submit} noValidate>
         {!need2fa ? (<>
           <Field label="Email" htmlFor="email"><Input id="email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required placeholder="you@example.com" /></Field>
@@ -110,7 +106,7 @@ export function Register() {
 
   if (step === 2) {
     return (
-      <AuthFrame title="Verify your email" subtitle={`We sent a 6-digit code to ${f.email}.`} footer={<button className="btn btn-ghost btn-sm" onClick={() => api.post('/auth/resend-otp', { email: f.email }).then(() => toast.success('New code sent')).catch(toast.error)}>Resend code</button>}>
+      <AuthFrame mode="register" userType={f.userType} title="Verify your email" subtitle={`We sent a 6-digit code to ${f.email}.`} footer={<button className="btn btn-ghost btn-sm" onClick={() => api.post('/auth/resend-otp', { email: f.email }).then(() => toast.success('New code sent')).catch(toast.error)}>Resend code</button>}>
         <form onSubmit={verify}>
           <Field label="Verification code" htmlFor="otp"><Input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} style={{ textAlign: 'center', fontSize: '1.6rem', letterSpacing: '.5em', fontWeight: 700 }} placeholder="······" required /></Field>
           <Button block size="lg" type="submit" loading={busy} disabled={otp.length !== 6}>Verify & continue</Button>
@@ -119,10 +115,10 @@ export function Register() {
     );
   }
   return (
-    <AuthFrame wide title="Create your account" subtitle="Free to start. No credit card required." footer={<>Already registered? <Link to="/login">Sign in</Link></>}>
+    <AuthFrame mode="register" userType={f.userType} wide title="Create your account" subtitle="Free to start. No credit card required." footer={<>Already registered? <Link to="/login">Sign in</Link></>}>
       <form onSubmit={submit}>
         <div className="seg" role="group" aria-label="Account type">
-          {[['student', 'I want to learn'], ['instructor', 'I want to teach']].map(([v, l]) => <button type="button" key={v} aria-pressed={f.userType === v} onClick={() => setF({ ...f, userType: v })}>{l}</button>)}
+          {[['student', 'I want to learn'], ['instructor', 'I want to teach']].map(([v, l]) => <button type="button" key={v} aria-pressed={f.userType === v} onClick={() => { sound.tap(); setF({ ...f, userType: v }); }}>{l}</button>)}
         </div>
         <div className="auth-g2">
           <Field label="First name" htmlFor="fn"><Input id="fn" value={f.firstName} onChange={set('firstName')} required autoComplete="given-name" /></Field>
@@ -157,7 +153,7 @@ export function Forgot() {
     catch (err) { toast.error(err); } finally { setBusy(false); }
   };
   return (
-    <AuthFrame title="Reset your password" subtitle={step === 1 ? 'Enter your email and we will send a code.' : `Enter the code sent to ${f.email} and choose a new password.`} footer={<Link to="/login">Back to sign in</Link>}>
+    <AuthFrame mode="forgot" title="Reset your password" subtitle={step === 1 ? 'Enter your email and we will send a code.' : `Enter the code sent to ${f.email} and choose a new password.`} footer={<Link to="/login">Back to sign in</Link>}>
       {step === 1 ? (
         <form onSubmit={send}><Field label="Email" htmlFor="fe"><Input id="fe" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Field><Button block size="lg" loading={busy} type="submit" icon={LuMail}>Send code</Button></form>
       ) : (

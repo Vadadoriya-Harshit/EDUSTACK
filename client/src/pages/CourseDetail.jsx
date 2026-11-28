@@ -103,14 +103,18 @@ export default function CourseDetail({ id }) {
               <h3>Course content</h3>
               {c.sessions.length + c.quizzes.length === 0 ? <EmptyState title="Content coming soon" text="The instructor is still preparing lessons." /> : (
                 <div className="col">
-                  {c.sessions.map((s, i) => <div key={s._id} className="timeline-item"><span className="faint">{String(i + 1).padStart(2, '0')}</span><span className="grow">{s.name}</span>{access.manages || access.enrolled ? <LuPlay /> : <LuLock className="faint" />}</div>)}
+                  {c.sessions.map((s, i) => (
+                    access.manages || access.enrolled
+                      ? <Link key={s._id} to={`/learn/${c._id}?lesson=${s._id}`} className="timeline-item" style={{ color: 'inherit', textDecoration: 'none' }}><span className="faint">{String(i + 1).padStart(2, '0')}</span><span className="grow">{s.name}</span><LuPlay style={{ color: 'var(--brand)' }} /></Link>
+                      : <div key={s._id} className="timeline-item"><span className="faint">{String(i + 1).padStart(2, '0')}</span><span className="grow">{s.name}</span><LuLock className="faint" /></div>
+                  ))}
                   {c.quizzes.map((q) => <div key={q._id} className="timeline-item"><LuTarget style={{ color: 'var(--brand)' }} /><span className="grow">{q.title}</span><span className="faint small">{q.questionCount} questions</span></div>)}
                 </div>
               )}
             </Card>
             <Reviews courseId={c._id} canReview={access.enrolled && user?.role === 'student' && (enrollment?.progressPct || 0) >= 10} isManager={access.manages} onChange={reload} />
           </div>
-          <Card className="glass" style={{ position: 'sticky', top: 90, gridColumn: 2, gridRow: '1 / span 2' }}>
+          <Card className="glass course-aside">
             <div className="price" style={{ fontSize: '1.8rem' }}>{c.isFree ? 'Free' : fmtMoney(c.price)}</div>
             <div className="col gap mt">
               {access.manages ? (

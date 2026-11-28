@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Redirect, Routes, useRouter } from './lib/router';
 import { useAuth } from './lib/contexts';
 import { AppShell, PublicLayout, homeFor } from './components/layout';
-import { EmptyState, Button } from './components/ui';
+import { AppLoader, EmptyState } from './components/ui';
 import { LuCompass } from 'react-icons/lu';
 import { Link } from './lib/router';
 
@@ -31,15 +31,13 @@ const AdminCourses = lazy(() => import('./pages/admin/Courses'));
 const AdminActivity = lazy(() => import('./pages/admin/Activity'));
 const AdminSystem = lazy(() => import('./pages/admin/System'));
 
-const Splash = () => <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}><span className="spinner" style={{ width: 32, height: 32, color: 'var(--brand)' }} /></div>;
-
 function Guard({ roles, children }) {
   const { user, loading } = useAuth();
   const { pathname, search } = useRouter();
-  if (loading) return <Splash />;
+  if (loading) return <AppLoader full label="Loading EduStack" sub="Preparing your Liquid Glass workspace…" />;
   if (!user) return <Redirect to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
   if (roles && !roles.includes(user.role)) return <Redirect to={homeFor(user.role)} />;
-  return <AppShell><Suspense fallback={<Splash />}>{children}</Suspense></AppShell>;
+  return <AppShell><Suspense fallback={<AppLoader label="Opening view" sub="Syncing modules & assets…" />}>{children}</Suspense></AppShell>;
 }
 const pub = (el) => <PublicLayout>{el}</PublicLayout>;
 const S = ['student'], I = ['instructor', 'admin'], A = ['admin'];

@@ -44,12 +44,12 @@ const MODES = {
 const IMG_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 
 async function imagePart(url) {
-  const abs = storage.urlToPath(url);
-  if (!abs || !url.startsWith('/uploads/chat/')) return null;
-  const mime = IMG_MIME[abs.split('.').pop().toLowerCase()];
+  if (!storage.isValidUrl(url, 'chat')) return null;
+  const cleanPath = url.split('?')[0].split('#')[0];
+  const mime = IMG_MIME[cleanPath.split('.').pop().toLowerCase()];
   if (!mime) return null;
-  const buf = await fsp.readFile(abs).catch(() => null);
-  return buf && buf.length <= 4.5 * 1024 * 1024 ? { inlineData: { mimeType: mime, data: buf.toString('base64') } } : null;
+  const buf = await storage.readBuffer(url, 4.5 * 1024 * 1024).catch(() => null);
+  return buf ? { inlineData: { mimeType: mime, data: buf.toString('base64') } } : null;
 }
 
 const summary = (c) => ({ _id: c._id, title: c.title, mode: c.mode, course: c.course, language: c.language, updatedAt: c.updatedAt, count: c.messages?.length ?? 0 });
@@ -91,7 +91,7 @@ router.delete('/chats/:id', asyncHandler(async (req, res) => { await mine(req); 
 router.delete('/chats', asyncHandler(async (req, res) => { await AiChat.deleteMany({ user: req.user._id }); res.json({ status: true }); }));
 
 router.post('/chats/:id/messages', limits.ai,
-  validate(Joi.object({ text: Joi.string().trim().max(4000).allow(''), imageUrl: Joi.string().pattern(/^\/uploads\/chat\/[\w\-.]+$/), regenerate: Joi.boolean().default(false) })),
+  validate(Joi.object({ text: Joi.string().trim().max(4000).allow(''), imageUrl: Joi.string().max(500).custom((v, h) => (storage.isValidUrl(v, 'chat') ? v : h.error('any.invalid'))), regenerate: Joi.boolean().default(false) })),
   asyncHandler(async (req, res) => {
     const chat = await mine(req);
     let { text } = req.body; let { imageUrl } = req.body;
